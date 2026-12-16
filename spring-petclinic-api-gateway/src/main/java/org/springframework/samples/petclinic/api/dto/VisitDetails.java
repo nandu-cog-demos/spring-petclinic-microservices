@@ -22,5 +22,10 @@ public record VisitDetails (
     Integer id,
     Integer petId,
     String date,
-    String description) {
+    String description,
+    Integer vetId) {
+
+    public VisitDetails(Integer id, Integer petId, String date, String description) {
+        this(id, petId, date, description, null);
+    }
 }

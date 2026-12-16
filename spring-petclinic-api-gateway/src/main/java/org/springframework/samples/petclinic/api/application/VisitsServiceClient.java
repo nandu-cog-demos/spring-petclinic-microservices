@@ -20,6 +20,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Mono;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 import static java.util.stream.Collectors.joining;
@@ -47,8 +49,22 @@ public class VisitsServiceClient {
             .bodyToMono(Visits.class);
     }
 
-    private String joinIds(List<Integer> petIds) {
-        return petIds.stream().map(Object::toString).collect(joining(","));
+    public Mono<Visits> getUpcomingVisitsForVets(final List<Integer> vetIds, final LocalDate fromDate) {
+        if (vetIds == null || vetIds.isEmpty()) {
+            return Mono.just(new Visits(List.of()));
+        }
+        LocalDate effectiveFrom = fromDate != null ? fromDate : LocalDate.now();
+        return webClientBuilder.build()
+            .get()
+            .uri(hostname + "vets/visits?vetId={vetId}&from={from}",
+                joinIds(vetIds),
+                effectiveFrom.format(DateTimeFormatter.ISO_LOCAL_DATE))
+            .retrieve()
+            .bodyToMono(Visits.class);
+    }
+
+    private String joinIds(List<Integer> ids) {
+        return ids.stream().map(Object::toString).collect(joining(","));
     }
 
     void setHostname(String hostname) {

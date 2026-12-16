@@ -7,9 +7,12 @@ import org.springframework.boot.webflux.test.autoconfigure.WebFluxTest;
 import org.springframework.cloud.circuitbreaker.resilience4j.ReactiveResilience4JAutoConfiguration;
 import org.springframework.context.annotation.Import;
 import org.springframework.samples.petclinic.api.application.CustomersServiceClient;
+import org.springframework.samples.petclinic.api.application.VetsServiceClient;
 import org.springframework.samples.petclinic.api.application.VisitsServiceClient;
 import org.springframework.samples.petclinic.api.dto.OwnerDetails;
 import org.springframework.samples.petclinic.api.dto.PetDetails;
+import org.springframework.samples.petclinic.api.dto.SpecialtyDetails;
+import org.springframework.samples.petclinic.api.dto.VetDetails;
 import org.springframework.samples.petclinic.api.dto.VisitDetails;
 import org.springframework.samples.petclinic.api.dto.Visits;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -17,9 +20,13 @@ import org.springframework.test.web.reactive.server.WebTestClient;
 import reactor.core.publisher.Mono;
 
 import java.net.ConnectException;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 
 @WebFluxTest(controllers = ApiGatewayController.class)
 @Import({ReactiveResilience4JAutoConfiguration.class, CircuitBreakerConfiguration.class})
@@ -30,6 +37,9 @@ class ApiGatewayControllerTest {
 
     @MockitoBean
     private VisitsServiceClient visitsServiceClient;
+
+    @MockitoBean
+    private VetsServiceClient vetsServiceClient;
 
     @Autowired
     private WebTestClient client;
@@ -49,8 +59,9 @@ class ApiGatewayControllerTest {
             .when(customersServiceClient.getOwner(1))
             .thenReturn(Mono.just(owner));
 
-        VisitDetails visit = new VisitDetails(300, cat.id(), null, "First visit");
-        Visits visits = new Visits(List.of(visit));
+        VisitDetails assignedVisit = new VisitDetails(300, cat.id(), "2026-12-20", "First visit", 2);
+        VisitDetails legacyVisit = new VisitDetails(301, cat.id(), "2024-01-10", "Legacy visit");
+        Visits visits = new Visits(List.of(assignedVisit, legacyVisit));
         Mockito
             .when(visitsServiceClient.getVisitsForPets(Collections.singletonList(cat.id())))
             .thenReturn(Mono.just(visits));
@@ -61,7 +72,10 @@ class ApiGatewayControllerTest {
             .expectStatus().isOk()
             .expectBody()
             .jsonPath("$.pets[0].name").isEqualTo("Garfield")
-            .jsonPath("$.pets[0].visits[0].description").isEqualTo("First visit");
+            .jsonPath("$.pets[0].visits[0].description").isEqualTo("First visit")
+            .jsonPath("$.pets[0].visits[0].vetId").isEqualTo(2)
+            .jsonPath("$.pets[0].visits[1].description").isEqualTo("Legacy visit")
+            .jsonPath("$.pets[0].visits[1].vetId").isEmpty();
     }
 
     /**
@@ -92,6 +106,76 @@ class ApiGatewayControllerTest {
             .expectBody()
             .jsonPath("$.pets[0].name").isEqualTo("Garfield")
             .jsonPath("$.pets[0].visits").isEmpty();
+    }
+
+    @Test
+    void getVets_withAvailableVisitsService() {
+        VetDetails james = new VetDetails(1, "James", "Carter", List.of(), List.of());
+        VetDetails helen = new VetDetails(2, "Helen", "Leary", List.of(new SpecialtyDetails(1, "radiology")), List.of());
+        Mockito
+            .when(vetsServiceClient.getVets())
+            .thenReturn(Mono.just(List.of(james, helen)));
+
+        VisitDetails helenVisit = new VisitDetails(5, 7, "2026-12-20", "Annual checkup", 2);
+        VisitDetails unassignedVisit = new VisitDetails(6, 8, "2026-12-21", "Unassigned visit", null);
+        Mockito
+            .when(visitsServiceClient.getUpcomingVisitsForVets(eq(List.of(1, 2)), any(LocalDate.class)))
+            .thenReturn(Mono.just(new Visits(List.of(helenVisit, unassignedVisit))));
+
+        client.get()
+            .uri("/api/gateway/vets")
+            .exchange()
+            .expectStatus().isOk()
+            .expectBody()
+            .jsonPath("$[0].id").isEqualTo(1)
+            .jsonPath("$[0].firstName").isEqualTo("James")
+            .jsonPath("$[0].upcomingVisits").isEmpty()
+            .jsonPath("$[1].id").isEqualTo(2)
+            .jsonPath("$[1].firstName").isEqualTo("Helen")
+            .jsonPath("$[1].specialties[0].name").isEqualTo("radiology")
+            .jsonPath("$[1].upcomingVisits.length()").isEqualTo(1)
+            .jsonPath("$[1].upcomingVisits[0].id").isEqualTo(5)
+            .jsonPath("$[1].upcomingVisits[0].description").isEqualTo("Annual checkup")
+            .jsonPath("$[1].upcomingVisits[0].vetId").isEqualTo(2);
+    }
+
+    @Test
+    void getVets_withVisitsServiceError() {
+        VetDetails james = new VetDetails(1, "James", "Carter", List.of(), List.of());
+        VetDetails helen = new VetDetails(2, "Helen", "Leary", List.of(new SpecialtyDetails(1, "radiology")), List.of());
+        Mockito
+            .when(vetsServiceClient.getVets())
+            .thenReturn(Mono.just(List.of(james, helen)));
+
+        Mockito
+            .when(visitsServiceClient.getUpcomingVisitsForVets(eq(List.of(1, 2)), any(LocalDate.class)))
+            .thenReturn(Mono.error(new ConnectException("Simulate error")));
+
+        client.get()
+            .uri("/api/gateway/vets")
+            .exchange()
+            .expectStatus().isOk()
+            .expectBody()
+            .jsonPath("$[0].firstName").isEqualTo("James")
+            .jsonPath("$[0].upcomingVisits").isEmpty()
+            .jsonPath("$[1].firstName").isEqualTo("Helen")
+            .jsonPath("$[1].upcomingVisits").isEmpty();
+    }
+
+    @Test
+    void getVets_withEmptyVetsList() {
+        Mockito
+            .when(vetsServiceClient.getVets())
+            .thenReturn(Mono.just(List.of()));
+
+        client.get()
+            .uri("/api/gateway/vets")
+            .exchange()
+            .expectStatus().isOk()
+            .expectBody()
+            .jsonPath("$").isEmpty();
+
+        Mockito.verifyNoInteractions(visitsServiceClient);
     }
 
 }
