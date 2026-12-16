@@ -18,8 +18,11 @@ package org.springframework.samples.petclinic.api.boundary.web;
 import org.springframework.cloud.client.circuitbreaker.ReactiveCircuitBreaker;
 import org.springframework.cloud.client.circuitbreaker.ReactiveCircuitBreakerFactory;
 import org.springframework.samples.petclinic.api.application.CustomersServiceClient;
+import org.springframework.samples.petclinic.api.application.VetsServiceClient;
 import org.springframework.samples.petclinic.api.application.VisitsServiceClient;
 import org.springframework.samples.petclinic.api.dto.OwnerDetails;
+import org.springframework.samples.petclinic.api.dto.VetDetails;
+import org.springframework.samples.petclinic.api.dto.VisitDetails;
 import org.springframework.samples.petclinic.api.dto.Visits;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -27,7 +30,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import reactor.core.publisher.Mono;
 
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Function;
 
 /**
@@ -41,13 +46,17 @@ public class ApiGatewayController {
 
     private final VisitsServiceClient visitsServiceClient;
 
+    private final VetsServiceClient vetsServiceClient;
+
     private final ReactiveCircuitBreakerFactory cbFactory;
 
     public ApiGatewayController(CustomersServiceClient customersServiceClient,
                                 VisitsServiceClient visitsServiceClient,
+                                VetsServiceClient vetsServiceClient,
                                 ReactiveCircuitBreakerFactory cbFactory) {
         this.customersServiceClient = customersServiceClient;
         this.visitsServiceClient = visitsServiceClient;
+        this.vetsServiceClient = vetsServiceClient;
         this.cbFactory = cbFactory;
     }
 
@@ -65,6 +74,26 @@ public class ApiGatewayController {
 
     }
 
+    @GetMapping(value = "vets")
+    public Mono<List<VetDetails>> getVets() {
+        return vetsServiceClient.getVets()
+            .flatMap(vets -> {
+                if (vets.isEmpty()) {
+                    return Mono.just(List.of());
+                }
+                List<Integer> vetIds = vets.stream()
+                    .map(VetDetails::id)
+                    .filter(Objects::nonNull)
+                    .toList();
+                return visitsServiceClient.getUpcomingVisitsForVets(vetIds, LocalDate.now())
+                    .transform(it -> {
+                        ReactiveCircuitBreaker cb = cbFactory.create("getVets");
+                        return cb.run(it, throwable -> emptyVisitsForPets());
+                    })
+                    .map(addUpcomingVisitsToVets(vets));
+            });
+    }
+
     private Function<Visits, OwnerDetails> addVisitsToOwner(OwnerDetails owner) {
         return visits -> {
             owner.pets()
@@ -75,6 +104,23 @@ public class ApiGatewayController {
                 );
             return owner;
         };
+    }
+
+    private Function<Visits, List<VetDetails>> addUpcomingVisitsToVets(List<VetDetails> vets) {
+        return visits -> vets.stream()
+            .map(vet -> {
+                List<VisitDetails> upcoming = visits.items().stream()
+                    .filter(v -> Objects.equals(v.vetId(), vet.id()))
+                    .toList();
+                return new VetDetails(
+                    vet.id(),
+                    vet.firstName(),
+                    vet.lastName(),
+                    vet.specialties(),
+                    upcoming
+                );
+            })
+            .toList();
     }
 
     private Mono<Visits> emptyVisitsForPets() {
