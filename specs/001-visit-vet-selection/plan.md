@@ -6,6 +6,11 @@
 
 Extend `visits-service` with a nullable `vet_id` column and a batch upcoming-visits query endpoint (`GET /vets/visits?vetId=...&from=YYYY-MM-DD`), compose vets with their upcoming visits in `api-gateway` (`GET /api/gateway/vets` with Resilience4j fallback), and update the Vue 3 SPA (`VisitsPage.js`, `VetsPage.js`) so owners pick a vet when booking and see each vet's upcoming visits on the Vets page.
 
+**Settled stakeholder decisions (Teams thread `1797402323330`):**
+- **Q1**: Veterinarian selection is **required** on the `VisitsPage.js` UI form; `vetId` remains optional/nullable in `visits-service` REST API for backward compatibility.
+- **Q2**: Upcoming visits include today (`date >= today`), sorted by `visit_date ASC, id ASC`.
+- **Q3**: `VetsPage.js` shows date and description only (keeping `customers-service` out of the Vets query); `VisitsPage.js` Previous Visits shows the veterinarian name (or `—` for legacy unassigned visits).
+
 **Key design calls (4):**
 1. **Scalar nullable `vet_id` in `visits-service`** — mirrors existing `pet_id` decoupling; preserves all legacy rows (`vet_id = NULL`) with zero cross-service DB coupling.
 2. **Gateway composition (`GET /api/gateway/vets`) instead of modifying `vets-service`** — keeps `vets-service` read-only and `@Cacheable("vets")` pure, and mirrors `ApiGatewayController.getOwnerDetails` with a Resilience4j circuit breaker fallback.

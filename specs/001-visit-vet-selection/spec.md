@@ -1,6 +1,6 @@
 # Feature Specification: Pick a Veterinarian When Booking a Visit & See Upcoming Visits
 
-**Feature Branch**: `001-visit-vet-selection` · **Jira**: `NO-458` · **Status**: Draft
+**Feature Branch**: `001-visit-vet-selection` · **Jira**: `NO-458` · **Status**: Ready for Approval
 
 ## Impact radius
 
@@ -59,7 +59,7 @@ See [`impact-radius.md`](impact-radius.md) and [`impact-radius.html`](impact-rad
 
 - **Today's visits**: Visits dated `today` (`date == today`) count as upcoming (`date >= today`); visits dated yesterday or earlier are excluded.
 - **Visits-service unavailable on `/vets`**: `GET /api/gateway/vets` falls back via Resilience4j circuit breaker to empty `upcomingVisits` per vet so the Vets directory still renders.
-- **Invalid `vetId` on POST**: Non-positive `vetId` (`< 1`) is rejected with `400 Bad Request`; omitted/null `vetId` remains accepted for API backward compatibility (UI form requires a selection by default — see open questions).
+- **Invalid `vetId` on POST**: Non-positive `vetId` (`< 1`) is rejected with `400 Bad Request`; omitted/null `vetId` remains accepted for API backward compatibility, while the `VisitsPage.js` UI form requires selecting an existing veterinarian.
 - **Empty `vetId` list on `GET /vets/visits`**: Returns `{ "items": [] }` with `200 OK`.
 
 ## Requirements
@@ -68,8 +68,8 @@ See [`impact-radius.md`](impact-radius.md) and [`impact-radius.html`](impact-rad
 - **FR-002**: `POST /owners/*/pets/{petId}/visits` MUST persist `vetId` when provided, accept `null`/omitted `vetId` for backward compatibility, and reject `vetId < 1` with `400`.
 - **FR-003**: `GET /vets/visits?vetId=...&from=YYYY-MM-DD` MUST return only visits whose `vet_id` is in `vetId` and whose `visit_date >= from` (defaulting `from` to server local today), ordered by `visit_date` ascending then `id` ascending.
 - **FR-004**: `api-gateway` MUST expose `GET /api/gateway/vets` composing `vets-service` (`GET /vets`) and `visits-service` (`GET /vets/visits`), with a Resilience4j circuit-breaker fallback returning empty `upcomingVisits`.
-- **FR-005**: `VisitsPage.js` MUST load existing veterinarians from `GET /api/vet/vets`, let the owner select a veterinarian, and send `vetId` in the `POST` payload.
-- **FR-006**: `VetsPage.js` MUST display each veterinarian's upcoming visits (excluding past visits and other vets' visits) and show a clear empty state (`No upcoming visits`) when a vet has none.
+- **FR-005**: `VisitsPage.js` MUST load existing veterinarians from `GET /api/vet/vets`, require the owner to select a veterinarian on the form, send `vetId` in the `POST` payload, and display the assigned veterinarian name (or `—` for legacy visits) in the Previous Visits table.
+- **FR-006**: `VetsPage.js` MUST display each veterinarian's upcoming visits (`date >= today`, ordered ascending, showing date and description only — no `customers-service` lookup), excluding past visits and other vets' visits, and show a clear empty state (`No upcoming visits`) when a vet has none.
 - **FR-007**: Existing visits with `vetId == null` MUST continue to appear in `OwnerDetailsPage.js` and `VisitsPage.js` visit history.
 
 ## Success Criteria
