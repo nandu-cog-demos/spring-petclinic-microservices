@@ -1,6 +1,6 @@
 # PetClinic SDD
 
-Use JDK 17 and run Maven from the repository root. Each story PR must pass the tests for every module it changes. Use the corresponding command:
+Use JDK 17 and run Maven from the repository root. Each task PR must pass the tests for every module it changes. Use the corresponding command:
 
 | Module | Tests |
 | --- | --- |

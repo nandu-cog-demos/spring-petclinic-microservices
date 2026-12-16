@@ -1,5 +1,11 @@
 # Specs
 
-During the demo run, Devin generates and commits [`000-component-map.md`](000-component-map.md) from DeepWiki and the current code. It groups the existing Maven modules by responsibility and cites the source for routes, callers and data ownership. The map is a baseline, not a proposal.
+During the demo run, Devin generates and commits `000-component-map.md` from DeepWiki and the current code. It groups existing Maven modules by responsibility, cites routes, callers and data ownership, and separates existing capabilities from proposed work.
 
-Devin then uses the map to trace the epic's impact radius and write one epic spec using [the template](../.specify/templates/spec-template.md). The map and epic spec are not prewritten.
+Devin traces the ask's impact radius first, then creates the feature's Spec Kit artifacts under `specs/001-<slug>/`:
+
+1. [`spec.md`](../.specify/templates/spec-template.md) — user outcomes, requirements and acceptance scenarios.
+2. [`plan.md`](../.specify/templates/plan-template.md) and `contracts/` — design and interface changes for review.
+3. [`tasks.md`](../.specify/templates/tasks-template.md) — approved design split into ordered and parallel implementation tasks.
+
+The map and feature artifacts are generated during the run, not prewritten.

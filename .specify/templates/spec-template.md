@@ -1,29 +1,43 @@
-# <Epic key>: <Feature>
+# Feature Specification: [FEATURE NAME]
+
+**Feature Branch**: `[001-feature-name]` · **Status**: Draft
 
 ## Impact radius
 
-| Module | Direct change / Downstream-affected / Untouched | Reason and file:line evidence |
+| Module | Direct change / Downstream-affected / Read-only / Untouched | Reason and file:line evidence |
 | --- | --- | --- |
 | | | |
 
 ## Components touched (cite 000-component-map)
 
-Name the exact modules, entry points and contracts that change. Link to the matching sections in `../000-component-map.md`.
+Name the affected modules and link to their evidence in [the component map](../000-component-map.md). Put the implementation details in `plan.md`.
 
 ## Exists vs New
 
-| Capability or contract | Exists today (source) | New or changed in this epic |
+| Capability or contract | Exists today (source) | New or changed in this feature |
 | --- | --- | --- |
 | | | |
 
-## Decisions (at most 5 risky calls)
+## User Scenarios & Testing
 
-State the decision and how it affects the design or acceptance checks.
+### User Story 1 - [Outcome] (Priority: P1)
 
-## Stories (at most 5 lines each)
+**Independent Test**: [How to verify this story in isolation.]
 
-For each story: user outcome, scoped files, acceptance checks and dependencies.
+**Acceptance Scenario**: Given [state], when [action], then [outcome].
 
-## Approval
+### Edge Cases
 
-Record the Teams thread and explicit approval before implementation.
+- [Expected behavior at a boundary.]
+
+## Requirements
+
+- **FR-001**: [What the system must do.]
+
+## Success Criteria
+
+- **SC-001**: [Observable measure of success.]
+
+## Assumptions
+
+- [What is assumed or outside scope.]
