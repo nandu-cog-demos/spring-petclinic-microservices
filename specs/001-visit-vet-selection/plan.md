@@ -31,7 +31,7 @@ Extend `visits-service` with a nullable `vet_id` column and a batch upcoming-vis
 ## Constitution Check
 
 1. **Evidence first**: DeepWiki taxonomy/trace verified against source at commit `320e267289790eb1969b75505ea054509ad10042` and committed in [`specs/000-component-map.md`](../000-component-map.md).
-2. **Design before code**: Impact radius, spec, plan, and contracts published on `001-visit-vet-selection`. **Teams approval**: *Pending stakeholder review in COG-GTM › nandu-teams (will record approved revision and Teams thread link here before implementation).*
+2. **Design before code**: Impact radius, spec, plan, and contracts published on `001-visit-vet-selection`. **Teams approval**: Approved by Nandu Narayanan on 2026-12-15 at revision `eb5bf41db5f4b9bbad3404c06968d066d64346c5` in `COG-GTM › nandu-teams` (team `20ffc60a-db5d-48d3-aab2-200c66d8eba4`, channel `19:e2c06c937b8f415591a2b2d48d2dc42c@thread.tacv2`, thread `1797402323330`, approval message `1797402522848`).
 3. **Small, tested changes**: Split into focused PRs per task (`visits-service` backend, `api-gateway` BFF, Vue SPA UI) with module test runs and testing-agent browser verification. Never merge demo PRs.
 
 ## Project Structure

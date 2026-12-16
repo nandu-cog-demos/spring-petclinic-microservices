@@ -1,6 +1,6 @@
 # Feature Specification: Pick a Veterinarian When Booking a Visit & See Upcoming Visits
 
-**Feature Branch**: `001-visit-vet-selection` · **Jira**: `NO-458` · **Status**: Ready for Approval
+**Feature Branch**: `001-visit-vet-selection` · **Jira**: `NO-458` · **Status**: Approved
 
 ## Impact radius
 
