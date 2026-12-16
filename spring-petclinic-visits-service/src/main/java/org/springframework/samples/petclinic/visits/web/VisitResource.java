@@ -15,6 +15,10 @@
  */
 package org.springframework.samples.petclinic.visits.web;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Collections;
+import java.util.Date;
 import java.util.List;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
@@ -22,6 +26,7 @@ import jakarta.validation.constraints.Min;
 import io.micrometer.core.annotation.Timed;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.samples.petclinic.visits.model.Visit;
 import org.springframework.samples.petclinic.visits.model.VisitRepository;
@@ -73,6 +78,21 @@ class VisitResource {
     public Visits read(@RequestParam("petId") List<Integer> petIds) {
         final List<Visit> byPetIdIn = visitRepository.findByPetIdIn(petIds);
         return new Visits(byPetIdIn);
+    }
+
+    @GetMapping("vets/visits")
+    public Visits readByVetIds(
+        @RequestParam("vetId") List<Integer> vetIds,
+        @RequestParam(name = "from", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from) {
+
+        if (vetIds == null || vetIds.isEmpty()) {
+            return new Visits(Collections.emptyList());
+        }
+        LocalDate effectiveFrom = from != null ? from : LocalDate.now();
+        Date fromDate = Date.from(effectiveFrom.atStartOfDay(ZoneId.systemDefault()).toInstant());
+        final List<Visit> upcoming = visitRepository
+            .findByVetIdInAndDateGreaterThanEqualOrderByDateAscIdAsc(vetIds, fromDate);
+        return new Visits(upcoming);
     }
 
     record Visits(
